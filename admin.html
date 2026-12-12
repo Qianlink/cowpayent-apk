@@ -178,8 +178,7 @@
 
     async function toggleDesk() { await syncFromServer(false); db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
 
-    async function saveRates() {
-      await syncFromServer(false);
+       async function saveRates() {
       db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
       db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
       db.cfg.rStock = Number(document.getElementById('r-stock').value);
@@ -189,10 +188,22 @@
       db.cfg.rRed = Number(document.getElementById('r-red').value);
       db.cfg.mRed = Number(document.getElementById('m-red').value);
       await pushToServer();
+      loadAdminUI();
       alert('Rates & Limits Saved Live!');
     }
 
     async function saveWalletAndSupport() {
+      db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
+      db.cfg.tgLink = document.getElementById('tg-link').value.trim();
+      db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
+      db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
+      await pushToServer();
+      loadAdminUI();
+      alert('Settings Saved Live!');
+    }
+
+
+       async function saveWalletAndSupport() {
       await syncFromServer(false);
       db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
       db.cfg.tgLink = document.getElementById('tg-link').value.trim();
@@ -201,6 +212,7 @@
       await pushToServer();
       alert('Settings Saved Live!');
     }
+
 
     function uploadQR() {
       const file = document.getElementById('qr-file').files[0];
