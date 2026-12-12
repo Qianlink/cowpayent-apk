@@ -22,13 +22,26 @@
     .btn-red { background: #dc2626; color: #fff; }
     .card-item { background: #050a18; border: 1px solid #1e3a8a; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #1d4ed8; display: block; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div id="admin-lock-screen" class="wrap" style="margin-top:60px; max-width:380px;">
+    <div class="box" style="border-color:#facc15; text-align:center;">
+      <div style="font-size:24px; font-weight:900; color:#facc15; margin-bottom:6px;">🔐 COWPAYMENT ADMIN</div>
+      <div style="font-size:12px; color:#93c5fd; margin-bottom:16px;">Authorized Access Only • Enter Admin Password</div>
+      <input id="admin-login-pass" type="password" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+      <button id="admin-login-btn" class="btn btn-gold" onclick="unlockAdmin()">Unlock Admin Panel</button>
+    </div>
+  </div>
+
+  <div id="admin-main-panel" class="wrap hidden">
     <div class="topbar">
       <div class="title">👑 COWPAYMENT Admin</div>
-      <button onclick="syncFromServer(true)" style="background:#facc15; color:#000; border:none; padding:8px 14px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer;">↻ Refresh Live</button>
+      <div style="display:flex; gap:6px;">
+        <button onclick="syncFromServer(true)" style="background:#facc15; color:#000; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size:12px; cursor:pointer;">↻ Refresh</button>
+        <button onclick="lockAdmin()" style="background:#dc2626; color:#fff; border:none; padding:8px 10px; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">Logout</button>
+      </div>
     </div>
 
     <div class="box" style="border-color:#facc15;">
@@ -72,9 +85,9 @@
     </div>
 
     <div class="box">
-      <h3>4. Change Admin Password</h3>
+      <h3>4. Change COWPAYMENT Admin Password</h3>
       <input id="new-admin-pass" type="password" autocomplete="new-password" placeholder="Enter New Admin Password" />
-      <button class="btn btn-blue" onclick="saveAdminPass()">Update Password</button>
+      <button id="btn-save-pass" class="btn btn-blue" onclick="saveAdminPass()">Update Password</button>
     </div>
 
     <div class="box">
@@ -103,7 +116,7 @@
         botToken: '',
         chatId: '',
         qrImg: '',
-        adminPass: 'admin123'
+        adminPass: 'CP@2026'
       },
       users: [],
       orders: []
@@ -148,6 +161,30 @@
       }
     }
 
+    async function unlockAdmin() {
+      const btn = document.getElementById('admin-login-btn');
+      const entered = document.getElementById('admin-login-pass').value.trim();
+      if (!entered) return alert('Please enter Admin Password!');
+      btn.disabled = true; btn.textContent = 'Verifying...';
+      await syncFromServer(false);
+      btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
+
+      const validPass = db.cfg.adminPass || 'CP@2026';
+      if (entered === validPass) {
+        sessionStorage.setItem('cp_admin_auth', '1');
+        document.getElementById('admin-lock-screen').classList.add('hidden');
+        document.getElementById('admin-main-panel').classList.remove('hidden');
+        loadAdminUI();
+      } else {
+        alert('❌ Wrong Password!');
+      }
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem('cp_admin_auth');
+      location.reload();
+    }
+
     function loadAdminUI() {
       const c = db.cfg;
       document.getElementById('r-gaming').value = c.rGaming;
@@ -179,11 +216,7 @@
       renderUsers();
     }
 
-    async function toggleDesk() {
-      db.cfg.deskOpen = !db.cfg.deskOpen;
-      await pushToServer();
-      loadAdminUI();
-    }
+    async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
     async function saveRates() {
       const btn = document.getElementById('btn-save-rates');
       btn.disabled = true; btn.textContent = 'Saving...';
@@ -198,7 +231,7 @@
       const ok = await pushToServer();
       btn.disabled = false; btn.textContent = 'Save Rates & Limits';
       loadAdminUI();
-      alert(ok ? '✅ Rates & Limits Saved Live!' : 'Saved locally. Click Save once more in 5 sec for server sync.');
+      alert(ok ? '✅ Rates & Limits Saved Live!' : 'Saved locally. Click Save once more in 5 sec.');
     }
 
     async function saveWalletAndSupport() {
@@ -211,7 +244,7 @@
       const ok = await pushToServer();
       btn.disabled = false; btn.textContent = 'Save Settings';
       loadAdminUI();
-      alert(ok ? '✅ Settings Saved Permanently!' : 'Saved locally. Click Save Settings once more in 5 sec for server sync.');
+      alert(ok ? '✅ Settings Saved Permanently!' : 'Saved locally. Click Save Settings once more in 5 sec.');
     }
 
     function uploadQR() {
@@ -236,10 +269,14 @@
 
     async function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
-      if (!p) return alert('Enter password');
+      if (!p) return alert('Enter new password');
+      const btn = document.getElementById('btn-save-pass');
+      btn.disabled = true; btn.textContent = 'Updating...';
       db.cfg.adminPass = p;
-      await pushToServer();
-      alert('Admin Password Updated!');
+      const ok = await pushToServer();
+      btn.disabled = false; btn.textContent = 'Update Password';
+      document.getElementById('new-admin-pass').value = '';
+      alert(ok ? '✅ COWPAYMENT Admin Password Updated Live!' : 'Saved locally. Click Update Password once more in 5 sec.');
     }
 
     function markOrderPaid(token) {
@@ -269,7 +306,7 @@
 
     function renderOrders() {
       const box = document.getElementById('orders-list');
-      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh Live.'; return; }
+      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh.'; return; }
       box.innerHTML = db.orders.slice().reverse().map(o => {
         const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
         const pBlock = o.status === 'PAID'
@@ -291,7 +328,11 @@
       }).join('');
     }
 
-    syncFromServer(false);
+    if (sessionStorage.getItem('cp_admin_auth') === '1') {
+      document.getElementById('admin-lock-screen').classList.add('hidden');
+      document.getElementById('admin-main-panel').classList.remove('hidden');
+      syncFromServer(false);
+    }
   </script>
 </body>
 </html>
