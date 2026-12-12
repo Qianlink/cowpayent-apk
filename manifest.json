@@ -1,7 +1,7 @@
 {
-  "name": "COWPAYENT VIP",
-  "short_name": "COWPAYENT",
-  "description": "COWPAYENT Instant USDT to INR VIP Exchange Desk",
+  "name": "COWPAYMENT VIP",
+  "short_name": "COWPAYMENT ",
+  "description": "COWPAYMENT Instant USDT to INR VIP Exchange Desk",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#050a18",
