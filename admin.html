@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COWPAYENT Admin Control</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #050a18; color: #fff; padding: 14px; }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 20px; font-weight: 900; color: #facc15; }
+    .box { background: #0b142c; border: 1px solid #1e3a8a; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .box h3 { margin: 0 0 10px; font-size: 15px; color: #60a5fa; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { font-size: 11px; color: #93c5fd; display: block; margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #1d4ed8; background: #050a18; color: #fff; font-size: 14px; margin-bottom: 8px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .btn-gold { background: linear-gradient(90deg, #facc15, #eab308); color: #000; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .card-item { background: #050a18; border: 1px solid #1e3a8a; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+    .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #1d4ed8; display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">👑 COWPAYENT Admin</div>
+      <button onclick="syncFromServer(true)" style="background:#facc15; color:#000; border:none; padding:8px 14px; border-radius:8px; font-weight:900; font-size:13px; cursor:pointer;">↻ Refresh Live</button>
+    </div>
+
+    <div class="box" style="border-color:#facc15;">
+      <div style="font-size:14px; font-weight:800; color:#facc15; margin-bottom:6px;">Desk Status (1-Click ON/OFF)</div>
+      <div id="desk-label" style="font-size:13px; margin-bottom:10px; font-weight:700; color:#34d399;">Current Status: LIVE & OPEN</div>
+      <button id="desk-btn" class="btn btn-red" onclick="toggleDesk()">Stop / Close Public Desk</button>
+    </div>
+
+    <div class="box">
+      <h3>1. Live INR Rates & Minimum USDT Limits</h3>
+      <div class="grid2">
+        <div><label>Gaming Rate</label><input id="r-gaming" type="number" /></div>
+        <div><label>Gaming Min</label><input id="m-gaming" type="number" /></div>
+        <div><label>Stock Rate</label><input id="r-stock" type="number" /></div>
+        <div><label>Stock Min</label><input id="m-stock" type="number" /></div>
+        <div><label>Mix Rate</label><input id="r-mix" type="number" /></div>
+        <div><label>Mix Min</label><input id="m-mix" type="number" /></div>
+        <div><label>Red Rate</label><input id="r-red" type="number" /></div>
+        <div><label>Red Min</label><input id="m-red" type="number" /></div>
+      </div>
+      <button class="btn btn-gold" onclick="saveRates()">Save Rates & Limits</button>
+    </div>
+    <div class="box">
+      <h3>2. Wallet, Support & Telegram Alert Bot</h3>
+      <label>TRC-20 Wallet Address</label>
+      <input id="trc-addr" type="text" placeholder="Enter TRC-20 Address" />
+      <label>Telegram Support Link</label>
+      <input id="tg-link" type="url" placeholder="https://t.me" />
+      <label>Alert Bot Token</label>
+      <input id="tg-bot-token" type="text" placeholder="Enter Bot Token" />
+      <label>Alert Chat ID</label>
+      <input id="tg-chat-id" type="text" placeholder="Enter Chat ID" />
+      <button class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
+    </div>
+
+    <div class="box">
+      <h3>3. Upload TRC-20 QR (.JPG / .PNG)</h3>
+      <input id="qr-file" type="file" accept="image/*" />
+      <button class="btn btn-gold" onclick="uploadQR()">Upload QR</button>
+      <img id="qr-preview" class="slip-img" style="display:none;" />
+    </div>
+
+    <div class="box">
+      <h3>4. Change Admin Password</h3>
+      <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
+      <button class="btn btn-blue" onclick="saveAdminPass()">Update Password</button>
+    </div>
+
+    <div class="box">
+      <h3>5. Active Orders (Agent & Client Details)</h3>
+      <div id="orders-list" style="color:#93c5fd; font-size:13px;">Loading orders...</div>
+    </div>
+
+    <div class="box">
+      <h3>6. All Users & Agents Full Details</h3>
+      <input id="user-search" type="search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
+      <div id="users-list"></div>
+    </div>
+  </div>
+  <script>
+    const RENDER_API = ['https://qianlink-apk', '.onrender', '.com/api/cowpayent-db'].join('');
+
+    const defaultDB = {
+      cfg: {
+        deskOpen: true,
+        rGaming: 106, mGaming: 500,
+        rStock: 117, mStock: 1000,
+        rMix: 127, mMix: 2000,
+        rRed: 145, mRed: 2500,
+        trcAddr: 'TBMdnk1sTcAx5jb9b129cvkRs6eb9TQzgt',
+        tgLink: ['https://t', '.me/QianLinkpayments'].join(''),
+        botToken: '',
+        chatId: '',
+        qrImg: '',
+        adminPass: 'admin123'
+      },
+      users: [],
+      orders: []
+    };
+
+    let db = JSON.parse(localStorage.getItem('cp_db') || JSON.stringify(defaultDB));
+    db.cfg = Object.assign({}, defaultDB.cfg, db.cfg || {});
+
+    function saveLocal() {
+      try { localStorage.setItem('cp_db', JSON.stringify(db)); } catch(e) {}
+    }
+
+    async function syncFromServer(showAlert) {
+      try {
+        const res = await fetch(RENDER_API + '?t=' + Date.now());
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            saveLocal();
+          }
+        }
+        if (showAlert) alert('COWPAYENT Live Data Synced!');
+      } catch (e) {
+        if (showAlert) alert('Server waking up, try again in 5 sec.');
+      }
+      loadAdminUI();
+    }
+
+    async function pushToServer() {
+      saveLocal();
+      try {
+        await fetch(RENDER_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(db)
+        });
+      } catch (e) {}
+    }
+
+    function loadAdminUI() {
+      const c = db.cfg;
+      document.getElementById('r-gaming').value = c.rGaming;
+      document.getElementById('m-gaming').value = c.mGaming;
+      document.getElementById('r-stock').value = c.rStock;
+      document.getElementById('m-stock').value = c.mStock;
+      document.getElementById('r-mix').value = c.rMix;
+      document.getElementById('m-mix').value = c.mMix;
+      document.getElementById('r-red').value = c.rRed;
+      document.getElementById('m-red').value = c.mRed;
+      document.getElementById('trc-addr').value = c.trcAddr;
+      document.getElementById('tg-link').value = c.tgLink;
+      document.getElementById('tg-bot-token').value = c.botToken || '';
+      document.getElementById('tg-chat-id').value = c.chatId || '';
+
+      const lbl = document.getElementById('desk-label');
+      const btn = document.getElementById('desk-btn');
+      lbl.textContent = c.deskOpen ? 'Current Status: LIVE & OPEN' : 'Current Status: CLOSED';
+      lbl.style.color = c.deskOpen ? '#34d399' : '#f87171';
+      btn.textContent = c.deskOpen ? 'Stop / Close Public Desk' : 'Start / Open Public Desk';
+      btn.className = c.deskOpen ? 'btn btn-red' : 'btn btn-gold';
+
+      if (c.qrImg) {
+        const img = document.getElementById('qr-preview');
+        img.src = c.qrImg;
+        img.style.display = 'block';
+      }
+      renderOrders();
+      renderUsers();
+    }
+
+    async function toggleDesk() { await syncFromServer(false); db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
+
+    async function saveRates() {
+      await syncFromServer(false);
+      db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
+      db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
+      db.cfg.rStock = Number(document.getElementById('r-stock').value);
+      db.cfg.mStock = Number(document.getElementById('m-stock').value);
+      db.cfg.rMix = Number(document.getElementById('r-mix').value);
+      db.cfg.mMix = Number(document.getElementById('m-mix').value);
+      db.cfg.rRed = Number(document.getElementById('r-red').value);
+      db.cfg.mRed = Number(document.getElementById('m-red').value);
+      await pushToServer();
+      alert('Rates & Limits Saved Live!');
+    }
+
+    async function saveWalletAndSupport() {
+      await syncFromServer(false);
+      db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
+      db.cfg.tgLink = document.getElementById('tg-link').value.trim();
+      db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
+      db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
+      await pushToServer();
+      alert('Settings Saved Live!');
+    }
+
+    function uploadQR() {
+      const file = document.getElementById('qr-file').files[0];
+      if (!file) return alert('Select QR image first!');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          await syncFromServer(false);
+          const canvas = document.createElement('canvas');
+          canvas.width = 240; canvas.height = 240;
+          canvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
+          db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.75);
+          await pushToServer();
+          loadAdminUI();
+          alert('QR Uploaded Live!');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveAdminPass() {
+      const p = document.getElementById('new-admin-pass').value.trim();
+      if (!p) return alert('Enter password');
+      await syncFromServer(false);
+      db.cfg.adminPass = p;
+      await pushToServer();
+      alert('Admin Password Updated!');
+    }
+
+    function markOrderPaid(token) {
+      const file = document.getElementById('paid-file-' + token).files[0];
+      if (!file) return alert('Select INR Paid Slip image first!');
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          await syncFromServer(false);
+          const canvas = document.createElement('canvas');
+          const scale = img.width > 420 ? (420 / img.width) : 1;
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const idx = db.orders.findIndex(o => o.token === token);
+          if (idx !== -1) {
+            db.orders[idx].status = 'PAID';
+            db.orders[idx].paidSlipUrl = canvas.toDataURL('image/jpeg', 0.7);
+            await pushToServer();
+            alert('Order ' + token + ' Marked PAID!');
+            renderOrders();
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderOrders() {
+      const box = document.getElementById('orders-list');
+      if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh Live.'; return; }
+      box.innerHTML = db.orders.slice().reverse().map(o => {
+        const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
+        const pBlock = o.status === 'PAID'
+          ? '<div style="margin-top:6px;"><b style="color:#34d399;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>'
+          : '<div style="margin-top:8px;"><label>Upload INR Paid Slip:</label><input id="paid-file-' + o.token + '" type="file" accept="image/*" /><button class="btn btn-gold" onclick="markOrderPaid(\'' + o.token + '\')">Upload Slip & Mark PAID</button></div>';
+        return '<div class="card-item" style="border-color:' + (o.status === 'PAID' ? '#34d399' : '#facc15') + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#facc15;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + (o.status === 'PAID' ? '#34d399' : '#facc15') + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#60a5fa; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + pBlock + '</div>';
+      }).join('');
+    }
+
+    function renderUsers() {
+      const q = document.getElementById('user-search').value.toLowerCase();
+      const list = (db.users || []).filter(u =>
+        (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q) || (u.referredBy || '').toLowerCase().includes(q)
+      );
+      const box = document.getElementById('users-list');
+      if (!list.length) { box.innerHTML = '<div style="color:#93c5fd; font-size:13px;">No Users or Agents found yet.</div>'; return; }
+      box.innerHTML = list.slice().reverse().map(u => {
+        return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#facc15' : '#3b82f6') + ';"><div style="display:flex; justify-content:space-between;"><b>' + u.name + ' (' + u.id + ')</b><span style="color:' + (u.role === 'agent' ? '#facc15' : '#60a5fa') + '; font-weight:900;">' + u.role.toUpperCase() + '</span></div><div><b>Mobile:</b> ' + u.phone + '</div><div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div><div><b>Joined Under Agent Code:</b> <b style="color:#facc15;">' + (u.referredBy || 'Direct') + '</b></div></div>';
+      }).join('');
+    }
+
+    syncFromServer(false);
+  </script>
+</body>
+</html>
