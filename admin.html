@@ -49,19 +49,19 @@
         <div><label>Red Rate</label><input id="r-red" type="number" /></div>
         <div><label>Red Min</label><input id="m-red" type="number" /></div>
       </div>
-      <button class="btn btn-gold" onclick="saveRates()">Save Rates & Limits</button>
+      <button id="btn-save-rates" class="btn btn-gold" onclick="saveRates()">Save Rates & Limits</button>
     </div>
     <div class="box">
       <h3>2. Wallet, Support & Telegram Alert Bot</h3>
       <label>TRC-20 Wallet Address</label>
-      <input id="trc-addr" type="text" placeholder="Enter TRC-20 Address" />
+      <input id="trc-addr" type="text" autocomplete="off" placeholder="Enter TRC-20 Address" />
       <label>Telegram Support Link</label>
-      <input id="tg-link" type="url" placeholder="https://t.me" />
+      <input id="tg-link" type="url" autocomplete="off" placeholder="https://t.me" />
       <label>Alert Bot Token</label>
-      <input id="tg-bot-token" type="text" placeholder="Enter Bot Token" />
+      <input id="tg-bot-token" type="text" autocomplete="off" placeholder="Enter Bot Token" />
       <label>Alert Chat ID</label>
-      <input id="tg-chat-id" type="text" placeholder="Enter Chat ID" />
-      <button class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
+      <input id="tg-chat-id" type="text" autocomplete="off" placeholder="Enter Chat ID" />
+      <button id="btn-save-settings" class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
     </div>
 
     <div class="box">
@@ -73,7 +73,7 @@
 
     <div class="box">
       <h3>4. Change Admin Password</h3>
-      <input id="new-admin-pass" type="password" placeholder="Enter New Admin Password" />
+      <input id="new-admin-pass" type="password" autocomplete="new-password" placeholder="Enter New Admin Password" />
       <button class="btn btn-blue" onclick="saveAdminPass()">Update Password</button>
     </div>
 
@@ -127,7 +127,7 @@
             saveLocal();
           }
         }
-        if (showAlert) alert('COWPAYENT Live Data Synced!');
+        if (showAlert) alert('COWPAYMENT Live Data Synced!');
       } catch (e) {
         if (showAlert) alert('Server waking up, try again in 5 sec.');
       }
@@ -137,12 +137,15 @@
     async function pushToServer() {
       saveLocal();
       try {
-        await fetch(RENDER_API, {
+        const res = await fetch(RENDER_API, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(db)
         });
-      } catch (e) {}
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
     }
 
     function loadAdminUI() {
@@ -155,8 +158,8 @@
       document.getElementById('m-mix').value = c.mMix;
       document.getElementById('r-red').value = c.rRed;
       document.getElementById('m-red').value = c.mRed;
-      document.getElementById('trc-addr').value = c.trcAddr;
-      document.getElementById('tg-link').value = c.tgLink;
+      document.getElementById('trc-addr').value = c.trcAddr || '';
+      document.getElementById('tg-link').value = c.tgLink || '';
       document.getElementById('tg-bot-token').value = c.botToken || '';
       document.getElementById('tg-chat-id').value = c.chatId || '';
 
@@ -176,9 +179,14 @@
       renderUsers();
     }
 
-    async function toggleDesk() { await syncFromServer(false); db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
-
-       async function saveRates() {
+    async function toggleDesk() {
+      db.cfg.deskOpen = !db.cfg.deskOpen;
+      await pushToServer();
+      loadAdminUI();
+    }
+    async function saveRates() {
+      const btn = document.getElementById('btn-save-rates');
+      btn.disabled = true; btn.textContent = 'Saving...';
       db.cfg.rGaming = Number(document.getElementById('r-gaming').value);
       db.cfg.mGaming = Number(document.getElementById('m-gaming').value);
       db.cfg.rStock = Number(document.getElementById('r-stock').value);
@@ -187,32 +195,24 @@
       db.cfg.mMix = Number(document.getElementById('m-mix').value);
       db.cfg.rRed = Number(document.getElementById('r-red').value);
       db.cfg.mRed = Number(document.getElementById('m-red').value);
-      await pushToServer();
+      const ok = await pushToServer();
+      btn.disabled = false; btn.textContent = 'Save Rates & Limits';
       loadAdminUI();
-      alert('Rates & Limits Saved Live!');
+      alert(ok ? '✅ Rates & Limits Saved Live!' : 'Saved locally. Click Save once more in 5 sec for server sync.');
     }
 
     async function saveWalletAndSupport() {
+      const btn = document.getElementById('btn-save-settings');
+      btn.disabled = true; btn.textContent = 'Saving Settings...';
       db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
       db.cfg.tgLink = document.getElementById('tg-link').value.trim();
       db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
       db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
-      await pushToServer();
+      const ok = await pushToServer();
+      btn.disabled = false; btn.textContent = 'Save Settings';
       loadAdminUI();
-      alert('Settings Saved Live!');
+      alert(ok ? '✅ Settings Saved Permanently!' : 'Saved locally. Click Save Settings once more in 5 sec for server sync.');
     }
-
-
-       async function saveWalletAndSupport() {
-      await syncFromServer(false);
-      db.cfg.trcAddr = document.getElementById('trc-addr').value.trim();
-      db.cfg.tgLink = document.getElementById('tg-link').value.trim();
-      db.cfg.botToken = document.getElementById('tg-bot-token').value.trim();
-      db.cfg.chatId = document.getElementById('tg-chat-id').value.trim();
-      await pushToServer();
-      alert('Settings Saved Live!');
-    }
-
 
     function uploadQR() {
       const file = document.getElementById('qr-file').files[0];
@@ -221,14 +221,13 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
-          await syncFromServer(false);
           const canvas = document.createElement('canvas');
           canvas.width = 240; canvas.height = 240;
           canvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
           db.cfg.qrImg = canvas.toDataURL('image/jpeg', 0.75);
-          await pushToServer();
+          const ok = await pushToServer();
           loadAdminUI();
-          alert('QR Uploaded Live!');
+          alert(ok ? '✅ QR Uploaded Live!' : 'QR saved locally. Click Upload QR again in 5 sec.');
         };
         img.src = e.target.result;
       };
@@ -238,7 +237,6 @@
     async function saveAdminPass() {
       const p = document.getElementById('new-admin-pass').value.trim();
       if (!p) return alert('Enter password');
-      await syncFromServer(false);
       db.cfg.adminPass = p;
       await pushToServer();
       alert('Admin Password Updated!');
@@ -251,7 +249,6 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = async function() {
-          await syncFromServer(false);
           const canvas = document.createElement('canvas');
           const scale = img.width > 420 ? (420 / img.width) : 1;
           canvas.width = img.width * scale; canvas.height = img.height * scale;
