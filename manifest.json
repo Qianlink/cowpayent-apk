@@ -1,16 +1,23 @@
 {
   "name": "COWPAYENT VIP",
   "short_name": "COWPAYENT",
+  "description": "COWPAYENT Instant USDT to INR VIP Exchange Desk",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#050a18",
   "theme_color": "#1e40af",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "https://flaticon.com",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
