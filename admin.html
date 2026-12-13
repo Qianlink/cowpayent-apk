@@ -230,7 +230,7 @@
       if (!el) return;
       const diff = endVal - startVal;
       if (Math.abs(diff) < 0.01) {
-        el.textContent = endVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DT';
+        el.textContent = endVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
       } else {
         el.classList.remove('jackpot-pop');
         void el.offsetWidth;
@@ -241,7 +241,7 @@
           const p = Math.min((now - startTime) / duration, 1);
           const ease = 1 - Math.pow(1 - p, 3);
           const cur = startVal + diff * ease;
-          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DT';
+          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
           if (p < 1) requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
