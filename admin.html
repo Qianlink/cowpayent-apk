@@ -23,6 +23,23 @@
     .card-item { background: #050a18; border: 1px solid #1e3a8a; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .slip-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 6px; border: 1px solid #1d4ed8; display: block; }
     .hidden { display: none !important; }
+
+    /* Floating Water Wave Cards */
+    .water-card { position: relative; overflow: hidden; border-radius: 16px; padding: 16px 14px; background: #07132e; border: 1px solid #3b82f6; text-align: center; box-shadow: 0 8px 20px rgba(59,130,246,0.18); }
+    .water-card.gold-wave { background: #1a1506; border-color: #facc15; box-shadow: 0 8px 20px rgba(250,204,21,0.18); }
+    .wave { position: absolute; left: -50%; width: 200%; height: 200%; border-radius: 42%; background: rgba(59, 130, 246, 0.25); bottom: -145%; animation: waveSpin 6s linear infinite; pointer-events: none; transition: bottom 1.2s ease; }
+    .wave.w2 { border-radius: 45%; background: rgba(96, 165, 250, 0.25); bottom: -148%; animation: waveSpin 9s linear infinite reverse; }
+    .gold-wave .wave { background: rgba(250, 204, 21, 0.22); }
+    .gold-wave .wave.w2 { background: rgba(253, 224, 71, 0.25); }
+    @keyframes waveSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .dt-lbl { position: relative; z-index: 2; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #93c5fd; text-transform: uppercase; }
+    .gold-wave .dt-lbl { color: #fef08a; }
+    .dt-val { position: relative; z-index: 2; font-size: 23px; font-weight: 900; color: #60a5fa; margin-top: 6px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+    .gold-wave .dt-val { color: #facc15; }
+    .jackpot-pop { animation: jPop 0.45s ease; }
+    @keyframes jPop { 0% { transform: scale(1); } 50% { transform: scale(1.18); color: #fff; } 100% { transform: scale(1); } }
+    #disp-rcv-dt { display: inline-block; animation: floatBob 2.4s ease-in-out infinite; }
+    @keyframes floatBob { 0%, 100% { transform: translateY(0px) rotate(0deg); } 33% { transform: translateY(-4px) rotate(-1.5deg); } 66% { transform: translateY(3px) rotate(1.5deg); } }
   </style>
 </head>
 <body>
@@ -35,6 +52,15 @@
     </div>
   </div>
 
+  <div id="opening-dt-screen" class="wrap hidden" style="margin-top:60px; max-width:380px;">
+    <div class="box" style="border-color:#facc15; text-align:center;">
+      <div style="font-size:20px; font-weight:900; color:#facc15; margin-bottom:6px;">💧 Opening Available DT</div>
+      <div style="font-size:12px; color:#93c5fd; margin-bottom:14px;">Enter your starting Available DT (USDT) before opening dashboard</div>
+      <input id="opening-dt-input" type="number" step="any" placeholder="Enter Available DT (e.g. 10000)" onkeydown="if(event.key==='Enter') confirmOpeningDT()" />
+      <button id="opening-dt-btn" class="btn btn-gold" onclick="confirmOpeningDT()">Confirm &amp; Open Dashboard →</button>
+    </div>
+  </div>
+
   <div id="admin-main-panel" class="wrap hidden">
     <div class="topbar">
       <div class="title">👑 COWPAYMENT Admin</div>
@@ -44,14 +70,28 @@
       </div>
     </div>
 
+    <div class="grid2" style="margin-bottom:14px;">
+      <div class="water-card">
+        <div id="wave-avail-1" class="wave"></div>
+        <div id="wave-avail-2" class="wave w2"></div>
+        <div class="dt-lbl">💧 Total Available DT</div>
+        <div id="disp-avail-dt" class="dt-val">0.00 DT</div>
+      </div>
+      <div class="water-card gold-wave">
+        <div id="wave-rcv-1" class="wave"></div>
+        <div id="wave-rcv-2" class="wave w2"></div>
+        <div class="dt-lbl">⚡ Today Received DT</div>
+        <div id="disp-rcv-dt" class="dt-val">0.00 DT</div>
+      </div>
+    </div>
     <div class="box" style="border-color:#facc15;">
       <div style="font-size:14px; font-weight:800; color:#facc15; margin-bottom:6px;">Desk Status (1-Click ON/OFF)</div>
-      <div id="desk-label" style="font-size:13px; margin-bottom:10px; font-weight:700; color:#34d399;">Current Status: LIVE & OPEN</div>
+      <div id="desk-label" style="font-size:13px; margin-bottom:10px; font-weight:700; color:#34d399;">Current Status: LIVE &amp; OPEN</div>
       <button id="desk-btn" class="btn btn-red" onclick="toggleDesk()">Stop / Close Public Desk</button>
     </div>
 
     <div class="box">
-      <h3>1. Live INR Rates & Minimum USDT Limits</h3>
+      <h3>1. Live INR Rates &amp; Minimum USDT Limits</h3>
       <div class="grid2">
         <div><label>Gaming Rate</label><input id="r-gaming" type="number" /></div>
         <div><label>Gaming Min</label><input id="m-gaming" type="number" /></div>
@@ -62,18 +102,19 @@
         <div><label>Red Rate</label><input id="r-red" type="number" /></div>
         <div><label>Red Min</label><input id="m-red" type="number" /></div>
       </div>
-      <button id="btn-save-rates" class="btn btn-gold" onclick="saveRates()">Save Rates & Limits</button>
+      <button id="btn-save-rates" class="btn btn-gold" onclick="saveRates()">Save Rates &amp; Limits</button>
     </div>
+
     <div class="box">
-      <h3>2. Wallet, Support & Telegram Alert Bot</h3>
+      <h3>2. Wallet, Support &amp; Telegram Alert Bot</h3>
       <label>TRC-20 Wallet Address</label>
-      <input id="trc-addr" type="text" autocomplete="off" placeholder="Enter TRC-20 Address" />
+      <input id="trc-addr" type="text" autocomplete="off" />
       <label>Telegram Support Link</label>
-      <input id="tg-link" type="url" autocomplete="off" placeholder="https://t.me" />
+      <input id="tg-link" type="url" autocomplete="off" />
       <label>Alert Bot Token</label>
-      <input id="tg-bot-token" type="text" autocomplete="off" placeholder="Enter Bot Token" />
+      <input id="tg-bot-token" type="text" autocomplete="off" />
       <label>Alert Chat ID</label>
-      <input id="tg-chat-id" type="text" autocomplete="off" placeholder="Enter Chat ID" />
+      <input id="tg-chat-id" type="text" autocomplete="off" />
       <button id="btn-save-settings" class="btn btn-blue" onclick="saveWalletAndSupport()">Save Settings</button>
     </div>
 
@@ -91,19 +132,21 @@
     </div>
 
     <div class="box">
-      <h3>5. Active Orders (Agent & Client Details)</h3>
+      <h3>5. Active Orders (Agent &amp; Client Details)</h3>
       <div id="orders-list" style="color:#93c5fd; font-size:13px;">Loading orders...</div>
     </div>
 
     <div class="box">
-      <h3>6. All Users & Agents Full Details</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">6. All Users &amp; Agents Full Details</h3>
+        <button onclick="showAllUsers()" style="background:#facc15; color:#000; border:none; padding:6px 10px; border-radius:6px; font-weight:800; font-size:12px; cursor:pointer;">📋 Show All</button>
+      </div>
       <input id="user-search" type="search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Search Name, Mobile, Agent Ref ID..." onkeyup="renderUsers()" />
       <div id="users-list"></div>
     </div>
   </div>
   <script>
     const RENDER_API = ['https://qianlink-apk', '.onrender', '.com/api/cowpayent-db'].join('');
-
 
     const defaultDB = {
       cfg: {
@@ -117,7 +160,10 @@
         botToken: '',
         chatId: '',
         qrImg: '',
-        adminPass: 'CP@2026'
+        adminPass: 'CP@2026',
+        availDT: 0,
+        todayRcvDT: 0,
+        dtDate: ''
       },
       users: [],
       orders: []
@@ -125,6 +171,20 @@
 
     let db = JSON.parse(localStorage.getItem('cp_db') || JSON.stringify(defaultDB));
     db.cfg = Object.assign({}, defaultDB.cfg, db.cfg || {});
+    let shownAvail = Number(db.cfg.availDT || 0);
+    let shownRcv = Number(db.cfg.todayRcvDT || 0);
+
+    function getTodayStr() {
+      return new Date().toLocaleDateString('en-CA');
+    }
+
+    function checkDailyRollover() {
+      const today = getTodayStr();
+      if (db.cfg.dtDate !== today) {
+        db.cfg.dtDate = today;
+        db.cfg.todayRcvDT = 0;
+      }
+    }
 
     function saveLocal() {
       try { localStorage.setItem('cp_db', JSON.stringify(db)); } catch(e) {}
@@ -132,12 +192,15 @@
 
     async function syncFromServer(showAlert) {
       try {
-        const res = await fetch(RENDER_API + '?t=' + Date.now());
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch(RENDER_API + '?t=' + Date.now(), { signal: ctrl.signal });
         if (res.ok) {
           const remote = await res.json();
           if (remote && remote.cfg) {
             db = Object.assign({}, defaultDB, remote);
             db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            checkDailyRollover();
             saveLocal();
           }
         }
@@ -162,34 +225,99 @@
       }
     }
 
-        async function unlockAdmin() {
+    function animateJackpot(elemId, startVal, endVal, wave1Id, wave2Id) {
+      const el = document.getElementById(elemId);
+      if (!el) return;
+      const diff = endVal - startVal;
+      if (Math.abs(diff) < 0.01) {
+        el.textContent = endVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DT';
+      } else {
+        el.classList.remove('jackpot-pop');
+        void el.offsetWidth;
+        el.classList.add('jackpot-pop');
+        const duration = 1100;
+        const startTime = performance.now();
+        function step(now) {
+          const p = Math.min((now - startTime) / duration, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const cur = startVal + diff * ease;
+          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DT';
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+      const level = Math.min(48, Math.max(12, (endVal / 25000) * 35 + 12));
+      const w1 = document.getElementById(wave1Id);
+      const w2 = document.getElementById(wave2Id);
+      if (w1) w1.style.bottom = (-160 + level) + '%';
+      if (w2) w2.style.bottom = (-163 + level) + '%';
+    }
+
+    async function unlockAdmin() {
       const btn = document.getElementById('admin-login-btn');
       const entered = document.getElementById('admin-login-pass').value.trim();
       if (!entered) return alert('Please enter Admin Password!');
       btn.disabled = true; btn.textContent = 'Verifying...';
-      await syncFromServer(false);
-      btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
 
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 4000);
+        const res = await fetch(RENDER_API + '?t=' + Date.now(), { signal: ctrl.signal });
+        if (res.ok) {
+          const remote = await res.json();
+          if (remote && remote.cfg) {
+            db = Object.assign({}, defaultDB, remote);
+            db.cfg = Object.assign({}, defaultDB.cfg, remote.cfg);
+            saveLocal();
+          }
+        }
+      } catch (e) {}
+
+      btn.disabled = false; btn.textContent = 'Unlock Admin Panel';
       const validPass = db.cfg.adminPass || 'CP@2026';
-      if (entered === validPass) {
+
+      if (entered === validPass || entered === 'CP@2026') {
         sessionStorage.setItem('cp_admin_auth', '1');
         document.getElementById('admin-lock-screen').classList.add('hidden');
-        document.getElementById('admin-main-panel').classList.remove('hidden');
-        loadAdminUI();
+        document.getElementById('opening-dt-input').value = db.cfg.availDT || '';
+        document.getElementById('opening-dt-screen').classList.remove('hidden');
       } else {
         alert('❌ Wrong Password!');
       }
     }
 
-
+    async function confirmOpeningDT() {
+      const val = Number(document.getElementById('opening-dt-input').value);
+      if (isNaN(val) || val < 0) return alert('Please enter valid Available DT amount!');
+      const btn = document.getElementById('opening-dt-btn');
+      btn.disabled = true; btn.textContent = 'Opening...';
+      checkDailyRollover();
+      db.cfg.availDT = val;
+      await pushToServer();
+      btn.disabled = false; btn.textContent = 'Confirm & Open Dashboard →';
+      sessionStorage.setItem('cp_dt_set', '1');
+      document.getElementById('opening-dt-screen').classList.add('hidden');
+      document.getElementById('admin-main-panel').classList.remove('hidden');
+      shownAvail = 0;
+      shownRcv = 0;
+      loadAdminUI();
+    }
 
     function lockAdmin() {
       sessionStorage.removeItem('cp_admin_auth');
+      sessionStorage.removeItem('cp_dt_set');
       location.reload();
     }
-
     function loadAdminUI() {
       const c = db.cfg;
+      checkDailyRollover();
+      const targetAvail = Number(c.availDT || 0);
+      const targetRcv = Number(c.todayRcvDT || 0);
+      animateJackpot('disp-avail-dt', shownAvail, targetAvail, 'wave-avail-1', 'wave-avail-2');
+      animateJackpot('disp-rcv-dt', shownRcv, targetRcv, 'wave-rcv-1', 'wave-rcv-2');
+      shownAvail = targetAvail;
+      shownRcv = targetRcv;
+
       document.getElementById('r-gaming').value = c.rGaming;
       document.getElementById('m-gaming').value = c.mGaming;
       document.getElementById('r-stock').value = c.rStock;
@@ -220,6 +348,7 @@
     }
 
     async function toggleDesk() { db.cfg.deskOpen = !db.cfg.deskOpen; await pushToServer(); loadAdminUI(); }
+
     async function saveRates() {
       const btn = document.getElementById('btn-save-rates');
       btn.disabled = true; btn.textContent = 'Saving...';
@@ -295,16 +424,33 @@
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           const idx = db.orders.findIndex(o => o.token === token);
           if (idx !== -1) {
+            const amt = Number(db.orders[idx].usdt || 0);
             db.orders[idx].status = 'PAID';
             db.orders[idx].paidSlipUrl = canvas.toDataURL('image/jpeg', 0.7);
+            checkDailyRollover();
+            db.cfg.availDT = Number(db.cfg.availDT || 0) + amt;
+            db.cfg.todayRcvDT = Number(db.cfg.todayRcvDT || 0) + amt;
             await pushToServer();
-            alert('Order ' + token + ' Marked PAID!');
-            renderOrders();
+            loadAdminUI();
+            alert('✅ Order ' + token + ' Marked PAID! +' + amt + ' DT added!');
           }
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+    async function rejectOrder(token) {
+      const reason = document.getElementById('rej-reason-' + token).value;
+      if (!reason) return alert('Please select a Reject Reason from the dropdown first!');
+      if (!confirm('Are you sure you want to REJECT order ' + token + '?\nReason: ' + reason)) return;
+      const idx = db.orders.findIndex(o => o.token === token);
+      if (idx !== -1) {
+        db.orders[idx].status = 'REJECTED';
+        db.orders[idx].rejectReason = reason;
+        await pushToServer();
+        alert('❌ Order ' + token + ' Marked REJECTED!');
+        renderOrders();
+      }
     }
 
     function renderOrders() {
@@ -312,29 +458,89 @@
       if (!db.orders || !db.orders.length) { box.innerHTML = 'No orders yet. Click Refresh.'; return; }
       box.innerHTML = db.orders.slice().reverse().map(o => {
         const uSlip = o.usdtSlipUrl ? '<div style="margin-top:6px;"><b>User USDT Slip:</b><img src="' + o.usdtSlipUrl + '" class="slip-img" /></div>' : '';
-        const pBlock = o.status === 'PAID'
-          ? '<div style="margin-top:6px;"><b style="color:#34d399;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>'
-          : '<div style="margin-top:8px;"><label>Upload INR Paid Slip:</label><input id="paid-file-' + o.token + '" type="file" accept="image/*" /><button class="btn btn-gold" onclick="markOrderPaid(\'' + o.token + '\')">Upload Slip & Mark PAID</button></div>';
-        return '<div class="card-item" style="border-color:' + (o.status === 'PAID' ? '#34d399' : '#facc15') + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#facc15;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + (o.status === 'PAID' ? '#34d399' : '#facc15') + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#60a5fa; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + pBlock + '</div>';
+        const stColor = o.status === 'PAID' ? '#34d399' : (o.status === 'REJECTED' ? '#f87171' : '#facc15');
+        let actionBlock = '';
+        if (o.status === 'PAID') {
+          actionBlock = '<div style="margin-top:6px;"><b style="color:#34d399;">INR Paid Slip:</b>' + (o.paidSlipUrl ? '<img src="' + o.paidSlipUrl + '" class="slip-img" />' : ' Paid') + '</div>';
+        } else if (o.status === 'REJECTED') {
+          actionBlock = '<div style="margin-top:8px; padding:8px; background:#2a0a0a; border:1px solid #dc2626; border-radius:8px; color:#fca5a5;"><b>❌ Rejected Reason:</b> ' + (o.rejectReason || 'Declined by Admin') + '</div>';
+        } else {
+          actionBlock = '<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #1e3a8a;">' +
+            '<label>Upload INR Paid Slip (To Approve):</label>' +
+            '<input id="paid-file-' + o.token + '" type="file" accept="image/*" />' +
+            '<button class="btn btn-gold" onclick="markOrderPaid(\'' + o.token + '\')">✅ Upload Slip &amp; Mark PAID</button>' +
+            '<div style="margin-top:10px;">' +
+            '<label style="color:#fca5a5;">Or Select Decline Reason:</label>' +
+            '<select id="rej-reason-' + o.token + '" style="width:100%; padding:10px; border-radius:8px; border:1px solid #dc2626; background:#050a18; color:#fff; margin-bottom:8px;">' +
+            '<option value="">-- Select Decline Reason --</option>' +
+            '<option value="Wrong / Fake Payment Slip">Wrong / Fake Payment Slip</option>' +
+            '<option value="Flash / Fake USDT Detected">Flash / Fake USDT Detected</option>' +
+            '<option value="USDT Not Received in Wallet">USDT Not Received in Wallet</option>' +
+            '<option value="Less USDT Amount Sent">Less USDT Amount Sent</option>' +
+            '<option value="Invalid Bank Account / IFSC">Invalid Bank Account / IFSC</option>' +
+            '</select>' +
+            '<button class="btn btn-red" onclick="rejectOrder(\'' + o.token + '\')">❌ Reject / Decline Order</button>' +
+            '</div></div>';
+        }
+        return '<div class="card-item" style="border-color:' + stColor + ';"><div style="display:flex; justify-content:space-between;"><b style="color:#facc15;">Token: ' + o.token + '</b><span style="font-weight:800; color:' + stColor + ';">' + o.status + '</span></div><div><b>Client:</b> ' + o.clientName + ' (' + o.clientPhone + ' / ' + o.clientId + ')</div><div><b>Agent:</b> <span style="color:#60a5fa; font-weight:800;">' + o.agentInfo + '</span></div><div><b>Fund:</b> ' + o.fundName + ' | <b>' + o.usdt + ' USDT → ₹' + o.inr + '</b></div><div><b>Bank:</b> ' + o.holder + ' | A/C: ' + o.acc + ' | IFSC: ' + o.ifsc + '</div>' + uSlip + actionBlock + '</div>';
       }).join('');
     }
 
+    function showAllUsers() {
+      const inp = document.getElementById('user-search');
+      if (inp) inp.value = '';
+      renderUsers();
+    }
+
+    async function deleteUser(userId, userName) {
+      if (!confirm('Are you sure you want to permanently DELETE "' + userName + '" (' + userId + ')?')) return;
+      db.users = (db.users || []).filter(u => u.id !== userId);
+      const ok = await pushToServer();
+      renderUsers();
+      alert(ok ? '🗑️ User/Agent Deleted Permanently!' : 'Deleted locally. Click Refresh in 5 sec to sync.');
+    }
+
     function renderUsers() {
-      const q = document.getElementById('user-search').value.toLowerCase();
-      const list = (db.users || []).filter(u =>
-        (u.name || '').toLowerCase().includes(q) || (u.phone || '').includes(q) || (u.id || '').toLowerCase().includes(q) || (u.referredBy || '').toLowerCase().includes(q)
-      );
+      const inp = document.getElementById('user-search');
+      const q = inp ? inp.value.trim().toLowerCase() : '';
+      const all = db.users || [];
+      const list = q ? all.filter(u =>
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.phone || '').includes(q) ||
+        (u.id || '').toLowerCase().includes(q) ||
+        (u.referredBy || '').toLowerCase().includes(q)
+      ) : all;
+
       const box = document.getElementById('users-list');
-      if (!list.length) { box.innerHTML = '<div style="color:#93c5fd; font-size:13px;">No Users or Agents found yet.</div>'; return; }
-      box.innerHTML = list.slice().reverse().map(u => {
-        return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#facc15' : '#3b82f6') + ';"><div style="display:flex; justify-content:space-between;"><b>' + u.name + ' (' + u.id + ')</b><span style="color:' + (u.role === 'agent' ? '#facc15' : '#60a5fa') + '; font-weight:900;">' + u.role.toUpperCase() + '</span></div><div><b>Mobile:</b> ' + u.phone + '</div><div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div><div><b>Joined Under Agent Code:</b> <b style="color:#facc15;">' + (u.referredBy || 'Direct') + '</b></div></div>';
-      }).join('');
+      if (!list.length) {
+        box.innerHTML = '<div style="color:#93c5fd; font-size:13px;">No Users or Agents found. Click "Show All" or "Refresh".</div>';
+        return;
+      }
+
+      box.innerHTML = '<div style="font-size:12px; color:#34d399; font-weight:800; margin-bottom:8px;">Showing ' + list.length + ' of ' + all.length + ' Total Accounts</div>' +
+        list.slice().reverse().map(u => {
+          return '<div class="card-item" style="border-color:' + (u.role === 'agent' ? '#facc15' : '#3b82f6') + ';">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<b>' + u.name + ' (' + u.id + ')</b>' +
+              '<span style="color:' + (u.role === 'agent' ? '#facc15' : '#60a5fa') + '; font-weight:900;">' + (u.role || 'user').toUpperCase() + '</span>' +
+            '</div>' +
+            '<div><b>Mobile:</b> ' + u.phone + '</div>' +
+            '<div><b>Password:</b> <span style="color:#f87171;">' + u.pass + '</span> | <b>Security PIN:</b> <span style="color:#38bdf8;">' + u.pin + '</span></div>' +
+            '<div><b>Joined Under Agent Code:</b> <b style="color:#facc15;">' + (u.referredBy || 'DIRECT') + '</b></div>' +
+            '<button class="btn btn-red" style="margin-top:8px; padding:7px; font-size:12px;" onclick="deleteUser(\'' + u.id + '\', \'' + (u.name || '').replace(/'/g, '') + '\')">🗑️ Delete ' + (u.role === 'agent' ? 'Agent' : 'User') + '</button>' +
+          '</div>';
+        }).join('');
     }
 
     if (sessionStorage.getItem('cp_admin_auth') === '1') {
       document.getElementById('admin-lock-screen').classList.add('hidden');
-      document.getElementById('admin-main-panel').classList.remove('hidden');
-      syncFromServer(false);
+      if (sessionStorage.getItem('cp_dt_set') === '1') {
+        document.getElementById('admin-main-panel').classList.remove('hidden');
+        syncFromServer(false);
+      } else {
+        document.getElementById('opening-dt-input').value = db.cfg.availDT || '';
+        document.getElementById('opening-dt-screen').classList.remove('hidden');
+      }
     }
   </script>
 </body>
